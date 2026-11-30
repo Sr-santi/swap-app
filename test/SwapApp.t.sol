@@ -20,12 +20,13 @@ contract SwapAppTest is Test {
     address uniswapV25SwapRouterAddress = 0x4752ba5DBc23f44D87826276BF6Fd6b1C372aD24; // arbitrum V2Router02
     address uniswapV25FactoryAddress = 0xf1D7CC64Fb4452F05c498126312eBE29f30Fbcf9; // arbitrum V2Factory
 
-    address user = 0xF977814e90dA44bFA03b6295A0616a897441aceC; // address "binance: Hot Wallet 20" with some USDT in Arbitrum
+    address user = makeAddr("user"); // funded with USDT in setUp, so the tests don't depend on a real wallet's balance
     address USDT = 0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9; // Arbitrum USDT
     address DAI = 0xDA10009cBd5D07dd0CeCc66161FC93D7c9000da1; // Arbitrum DAI
 
     function setUp() public {
         app = new SwapApp(uniswapV25SwapRouterAddress, uniswapV25FactoryAddress, USDT, DAI);
+        deal(USDT, user, 1_000 * 1e6); // 1,000 USDT
     }
 
     function test_checkRouterAddress() public view {
@@ -118,9 +119,10 @@ contract SwapAppTest is Test {
         );
         uint256 usdtBalanceAfter = IERC20(USDT).balanceOf(user);
         uint256 daiBalanceAfter = IERC20(DAI).balanceOf(user);
-        // Note: we allow a 1% difference between the before and after balances
-        assertApproxEqRel(usdtBalanceAfter, usdtBalanceBefore, 1e16);
-        assertApproxEqRel(daiBalanceAfter, daiBalanceBefore, 1e16);
+        // Half the USDT comes back as DAI. Valuing 1 USDT = 1 DAI (USDT has 6 decimals, DAI 18),
+        // what comes back is worth amountIn within 1% (swap fee and pool rounding).
+        uint256 returned = (usdtBalanceAfter - (usdtBalanceBefore - amountIn)) * 1e12 + (daiBalanceAfter - daiBalanceBefore);
+        assertApproxEqRel(returned, amountIn * 1e12, 1e16);
 
         vm.stopPrank();
     }

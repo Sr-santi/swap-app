@@ -25,7 +25,7 @@ forge build
 forge test --fork-url https://arb1.arbitrum.io/rpc
 ```
 
-The tests run against an Arbitrum One fork (real Uniswap V2 router, factory, USDT and DAI) and impersonate a Binance hot wallet for USDT. **Known issue:** that wallet no longer holds enough USDT on the latest block, so 3 of the 4 tests fail with `transfer amount exceeds balance`. Fix by funding the test user with `deal(USDT, user, amount)` or by pinning `--fork-block-number` to an older block.
+The tests run against an Arbitrum One fork (real Uniswap V2 router, factory, USDT and DAI). The test user is funded with `deal`, so all 4 tests pass on the latest block.
 
 ## Next
 
